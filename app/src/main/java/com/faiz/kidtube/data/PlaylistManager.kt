@@ -1,7 +1,5 @@
 package com.faiz.kidtube.data
 
-import kotlin.math.floorDiv
-import kotlin.math.mod
 import kotlin.random.Random
 
 /**
@@ -50,8 +48,8 @@ class PlaylistManager(videos: List<VideoItem>) {
     /** Video untuk index global pager (bisa negatif? tidak — pager mulai >= 0). */
     fun videoForGlobalIndex(globalIndex: Int): VideoItem? {
         if (items.isEmpty()) return null
-        val roundIndex = globalIndex.floorDiv(items.size)
-        val offset = globalIndex.mod(items.size)
+        val roundIndex = Math.floorDiv(globalIndex, items.size)
+        val offset = Math.floorMod(globalIndex, items.size)
         return round(roundIndex)[offset]
     }
 
