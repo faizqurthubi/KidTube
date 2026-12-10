@@ -19,8 +19,13 @@ jobs:
           java-version: "17"
           distribution: "temurin"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # Runner ubuntu-latest sudah membawa Android SDK (ANDROID_HOME sudah terisi).
+      # JANGAN pakai android-actions/setup-android: v3 gagal karena paket 'tools'
+      # sudah tidak ada di repo SDK (sdkmanager exit 1) — terbukti di run #48486387151.
+      - name: Info SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms" | tail -3
 
       - name: Set up Gradle 8.7
         uses: gradle/actions/setup-gradle@v3
