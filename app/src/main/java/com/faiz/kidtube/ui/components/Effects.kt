@@ -23,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -33,7 +32,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Rect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,7 +40,6 @@ import com.faiz.kidtube.ui.theme.KidRed
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
-import kotlin.random.Random
 
 // ---------------------------------------------------------------------------
 // Play / Pause pop — ikon di tengah dengan bayangan yang MENGIKUTI BENTUK
@@ -184,65 +181,6 @@ fun BoxScope.HeartBurstOverlay(bursts: List<HeartBurst>) {
                     .alpha(alpha.value)
             )
         }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Confetti emoji — bintang / hati / balon melayang ke atas lalu hilang.
-// ---------------------------------------------------------------------------
-data class ConfettiParticle(
-    val id: Long,
-    val emoji: String,
-    val startX: Float, // px, relatif terhadap lebar layar — dipakai pemanggil via offset
-    val driftX: Float,
-    val sizeSp: Float,
-)
-
-@Composable
-fun BoxScope.ConfettiOverlay(
-    particles: List<ConfettiParticle>,
-    anchor: Offset, // titik awal (px) — biasanya posisi tombol like
-) {
-    particles.forEach { p ->
-        val rise = remember(p.id) { Animatable(0f) }
-        val alpha = remember(p.id) { Animatable(1f) }
-        val rotation = remember(p.id) { Animatable(0f) }
-        val targetRise = remember(p.id) { -260f - Random(p.id).nextFloat() * 180f }
-        LaunchedEffect(p.id) {
-            launch { rise.animateTo(targetRise, animationSpec = tween(900, easing = FastOutSlowInEasing)) }
-            launch { rotation.animateTo(Random(p.id).nextFloat() * 120f - 60f, animationSpec = tween(900)) }
-            delay(620)
-            launch { alpha.animateTo(0f, animationSpec = tween(280)) }
-        }
-        Text(
-            text = p.emoji,
-            fontSize = p.sizeSp.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier
-                .offset {
-                    IntOffset(
-                        (anchor.x + p.startX + p.driftX * (-rise.value / 300f)).roundToInt(),
-                        (anchor.y + rise.value).roundToInt()
-                    )
-                }
-                .rotate(rotation.value)
-                .alpha(alpha.value)
-        )
-    }
-}
-
-/** Bangkitkan 12 partikel confetti acak di sekitar satu titik. */
-fun makeConfetti(anchorId: Long): List<ConfettiParticle> {
-    val emojis = listOf("⭐", "❤️", "🎈", "💖", "✨", "🌟", "💜", "🎉")
-    val rnd = Random(anchorId)
-    return (0 until 12).map { i ->
-        ConfettiParticle(
-            id = anchorId + i,
-            emoji = emojis[rnd.nextInt(emojis.size)],
-            startX = (rnd.nextFloat() - 0.5f) * 160f,
-            driftX = (rnd.nextFloat() - 0.5f) * 120f,
-            sizeSp = 22f + rnd.nextFloat() * 18f,
-        )
     }
 }
 

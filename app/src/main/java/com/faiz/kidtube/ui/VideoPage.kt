@@ -3,7 +3,6 @@ package com.faiz.kidtube.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,11 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -30,12 +26,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.faiz.kidtube.data.VideoItem
-import com.faiz.kidtube.ui.components.ConfettiOverlay
-import com.faiz.kidtube.ui.components.ConfettiParticle
 import com.faiz.kidtube.ui.components.HeartBurst
 import com.faiz.kidtube.ui.components.HeartBurstOverlay
 import com.faiz.kidtube.ui.components.PlayPausePop
-import com.faiz.kidtube.ui.components.makeConfetti
 import kotlinx.coroutines.delay
 
 /**
@@ -65,30 +58,18 @@ fun VideoPage(
     modifier: Modifier = Modifier,
 ) {
     val bursts = remember { mutableStateListOf<HeartBurst>() }
-    var confetti by remember { mutableStateOf<List<ConfettiParticle>>(emptyList()) }
-    var confettiAnchor by remember { mutableStateOf(Offset.Zero) }
-    var confettiKey by remember { mutableStateOf(0L) }
 
-    // Bersihkan burst/confetti lama supaya tidak menumpuk.
+    // Bersihkan burst lama supaya tidak menumpuk.
     LaunchedEffect(bursts.size) {
         if (bursts.isNotEmpty()) {
             delay(1000)
             if (bursts.isNotEmpty()) bursts.removeAt(0)
         }
     }
-    LaunchedEffect(confettiKey) {
-        if (confetti.isNotEmpty()) {
-            delay(1100)
-            confetti = emptyList()
-        }
-    }
 
-    BoxWithConstraints(
+    Box(
         modifier = modifier.fillMaxSize()
     ) {
-        val w = constraints.maxWidth.toFloat()
-        val h = constraints.maxHeight.toFloat()
-
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -99,10 +80,10 @@ fun VideoPage(
                         },
                         onDoubleTap = { offset ->
                             if (!isActive) return@detectTapGestures
+                            // SATU efek per gesture (ala TikTok): hati besar di
+                            // titik sentuh. DULU ditambah hujan confetti emoji
+                            // di atasnya — itu yang terasa AI slop.
                             bursts.add(HeartBurst(id = System.nanoTime(), offset = offset))
-                            confettiAnchor = offset
-                            confettiKey = System.nanoTime()
-                            confetti = makeConfetti(confettiKey)
                             onDoubleTapLike()
                         }
                     )
@@ -133,9 +114,6 @@ fun VideoPage(
                 isPlaying = isPlaying && isActive,
                 onLikeClick = {
                     if (!isActive) return@RightActions
-                    confettiAnchor = Offset(w - 90f, h * 0.38f)
-                    confettiKey = System.nanoTime()
-                    confetti = makeConfetti(confettiKey)
                     onLikeClick()
                 },
                 onCommentClick = { if (isActive) onCommentClick() },
@@ -199,9 +177,8 @@ fun VideoPage(
                 )
             }
 
-            // --- Ledakan hati + confetti ---
+            // --- Ledakan hati ---
             HeartBurstOverlay(bursts = bursts.toList())
-            ConfettiOverlay(particles = confetti, anchor = confettiAnchor)
         }
     }
 }

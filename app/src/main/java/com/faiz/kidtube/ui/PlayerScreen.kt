@@ -339,7 +339,7 @@ private fun PlayerContent(
                         onCommentClick = { showEmojiSheet = true },
                         onShareClick = {
                             // HANYA animasi — tanpa Intent keluar, tanpa link.
-                            toastMessage = "Berhasil dibagikan! 🎉 (hanya di dalam app)"
+                            toastMessage = "Berhasil dibagikan! 🎉"
                         }
                     )
                 }
