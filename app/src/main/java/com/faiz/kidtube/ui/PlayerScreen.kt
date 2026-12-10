@@ -1,6 +1,7 @@
 package com.faiz.kidtube.ui
 
 import android.view.ViewGroup
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -9,16 +10,23 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,12 +44,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -71,28 +82,49 @@ fun PlayerScreen(viewModel: KidTubeViewModel) {
     }
 
     // Laporan crash terakhir (kalau ada): tampilkan supaya penyebab
-    // force close bisa di-screenshot dan dikirim ke developer.
+    // force close bisa di-screenshot atau disalin dan dikirim ke developer.
     val context = LocalContext.current
     var crashReport by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { crashReport = CrashLog.readLast(context) }
     if (crashReport != null) {
-        AlertDialog(
-            onDismissRequest = { crashReport = null },
-            confirmButton = {
-                TextButton(onClick = { CrashLog.clear(context); crashReport = null }) {
-                    Text("Hapus laporan")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { crashReport = null }) { Text("Tutup") }
-            },
-            title = { Text("Laporan crash terakhir") },
-            text = {
-                Box(Modifier.verticalScroll(rememberScrollState())) {
-                    Text(text = crashReport ?: "", fontSize = 12.sp)
+        val report = crashReport ?: ""
+        val clipboardManager = LocalClipboardManager.current
+        Dialog(onDismissRequest = { crashReport = null }) {
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                tonalElevation = 6.dp
+            ) {
+                Column(Modifier.padding(20.dp)) {
+                    Text(
+                        text = "Laporan crash terakhir",
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 420.dp)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        Text(text = report, fontSize = 12.sp)
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(onClick = { crashReport = null }) { Text("Tutup") }
+                        TextButton(onClick = {
+                            clipboardManager.setText(AnnotatedString(report))
+                            Toast.makeText(context, "Laporan crash disalin", Toast.LENGTH_SHORT).show()
+                        }) { Text("Salin") }
+                        TextButton(onClick = { CrashLog.clear(context); crashReport = null }) {
+                            Text("Hapus laporan")
+                        }
+                    }
                 }
             }
-        )
+        }
     }
 
     if (isLoading) {
