@@ -5,6 +5,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.offset
@@ -30,7 +31,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -51,7 +51,7 @@ import kotlin.math.roundToInt
 // ---------------------------------------------------------------------------
 
 /** Segitiga tombol play — mengikuti path Icons.Filled.PlayArrow (M8 5v14l11-7z). */
-private val PlayTriangleShape = Shape { size, _, _ ->
+private val PlayTriangleShape = GenericShape { size, _, _ ->
     Outline.Generic(
         Path().apply {
             moveTo(size.width * 8f / 24f, size.height * 5f / 24f)
@@ -63,7 +63,7 @@ private val PlayTriangleShape = Shape { size, _, _ ->
 }
 
 /** Dua batang tombol pause — mengikuti path Icons.Filled.Pause. */
-private val PauseBarsShape = Shape { size, _, _ ->
+private val PauseBarsShape = GenericShape { size, _, _ ->
     Outline.Generic(
         Path().apply {
             addRect(
