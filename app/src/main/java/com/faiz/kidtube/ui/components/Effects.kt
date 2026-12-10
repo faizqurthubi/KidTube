@@ -29,8 +29,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -51,34 +49,26 @@ import kotlin.math.roundToInt
 // ---------------------------------------------------------------------------
 
 /** Segitiga tombol play — mengikuti path Icons.Filled.PlayArrow (M8 5v14l11-7z). */
-private val PlayTriangleShape = GenericShape { size, _, _ ->
-    Outline.Generic(
-        Path().apply {
-            moveTo(size.width * 8f / 24f, size.height * 5f / 24f)
-            lineTo(size.width * 8f / 24f, size.height * 19f / 24f)
-            lineTo(size.width * 19f / 24f, size.height * 12f / 24f)
-            close()
-        }
-    )
+private val PlayTriangleShape = GenericShape { path, size, _ ->
+    path.moveTo(size.width * 8f / 24f, size.height * 5f / 24f)
+    path.lineTo(size.width * 8f / 24f, size.height * 19f / 24f)
+    path.lineTo(size.width * 19f / 24f, size.height * 12f / 24f)
+    path.close()
 }
 
 /** Dua batang tombol pause — mengikuti path Icons.Filled.Pause. */
-private val PauseBarsShape = GenericShape { size, _, _ ->
-    Outline.Generic(
-        Path().apply {
-            addRect(
-                Rect(
-                    size.width * 6f / 24f, size.height * 5f / 24f,
-                    size.width * 10f / 24f, size.height * 19f / 24f
-                )
-            )
-            addRect(
-                Rect(
-                    size.width * 14f / 24f, size.height * 5f / 24f,
-                    size.width * 18f / 24f, size.height * 19f / 24f
-                )
-            )
-        }
+private val PauseBarsShape = GenericShape { path, size, _ ->
+    path.addRect(
+        Rect(
+            size.width * 6f / 24f, size.height * 5f / 24f,
+            size.width * 10f / 24f, size.height * 19f / 24f
+        )
+    )
+    path.addRect(
+        Rect(
+            size.width * 14f / 24f, size.height * 5f / 24f,
+            size.width * 18f / 24f, size.height * 19f / 24f
+        )
     )
 }
 
