@@ -23,7 +23,7 @@ import androidx.media3.exoplayer.ExoPlayer
  * ke video berikutnya (tidak stuck di layar hitam).
  */
 class PlayerHolder(
-    context: Context,
+    private val context: Context,
     private val onUnplayable: () -> Unit,
 ) {
     val player: ExoPlayer = ExoPlayer.Builder(context).build().apply {
@@ -38,6 +38,30 @@ class PlayerHolder(
     }
 
     private var currentUri: Uri? = null
+    private var consecutiveUnreadable = 0
+
+    /**
+     * Cek apakah [uri] benar-benar bisa dibuka untuk dibaca.
+     * Dipanggil di thread pemanggil (bisa ditangkap) — JANGAN biarkan
+     * ExoPlayer yang menemukan URI tak-terbaca: ContentResolver akan
+     * melempar SecurityException di thread loader, bukan PlaybackException,
+     * dan app force close saat loading, sebelum sempat play.
+     */
+    private fun isReadable(uri: Uri): Boolean {
+        return try {
+            context.contentResolver.openInputStream(uri)?.close()
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun reportUnplayable() {
+        consecutiveUnreadable++
+        // Pengaman: kalau banyak video beruntun tak-terbaca (izin hilang
+        // setelah scan), jangan scroll tanpa henti sampai ujung pager.
+        if (consecutiveUnreadable <= 5) onUnplayable()
+    }
 
     /**
      * Siapkan [uri] sebagai item aktif + [nextUri] sebagai prefetch.
@@ -50,13 +74,25 @@ class PlayerHolder(
             player.play()
             return
         }
+        if (!isReadable(uri)) {
+            reportUnplayable()
+            return
+        }
+        consecutiveUnreadable = 0
         currentUri = uri
         val items = buildList {
             add(MediaItem.fromUri(uri))
-            if (nextUri != null && nextUri != uri) add(MediaItem.fromUri(nextUri))
+            if (nextUri != null && nextUri != uri && isReadable(nextUri)) {
+                add(MediaItem.fromUri(nextUri))
+            }
         }
-        player.setMediaItems(items, /* resetPosition = */ true)
-        player.prepare()
+        try {
+            player.setMediaItems(items, /* resetPosition = */ true)
+            player.prepare()
+        } catch (_: Exception) {
+            reportUnplayable()
+            return
+        }
         player.playWhenReady = true
         player.play()
     }

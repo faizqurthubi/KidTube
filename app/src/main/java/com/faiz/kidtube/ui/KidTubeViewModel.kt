@@ -8,11 +8,13 @@ import com.faiz.kidtube.data.LikesStore
 import com.faiz.kidtube.data.PlaylistManager
 import com.faiz.kidtube.data.VideoItem
 import com.faiz.kidtube.data.VideoRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class KidTubeViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -62,7 +64,9 @@ class KidTubeViewModel(application: Application) : AndroidViewModel(application)
     fun scan() {
         viewModelScope.launch {
             _isLoading.value = true
-            val list = repository.scanAll(_safUri.value)
+            // Scan di IO: query ContentResolver (SAF) di Main bisa ANR
+            // saat loading kalau folder berisi banyak file.
+            val list = withContext(Dispatchers.IO) { repository.scanAll(_safUri.value) }
             _videos.value = list
             _playlist.value = if (list.isEmpty()) null else PlaylistManager(list)
             _isLoading.value = false

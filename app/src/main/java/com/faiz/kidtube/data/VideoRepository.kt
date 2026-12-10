@@ -56,7 +56,12 @@ class VideoRepository(private val context: Context) {
             if (!root.exists() || !root.isDirectory) return emptyList()
             val docs = root.listFiles()
             docs.filter { doc ->
-                doc.isFile && doc.name != null && isVideoFile(doc.name!!)
+                doc.isFile && doc.name != null && isVideoFile(doc.name!!) &&
+                    // PENTING: file yang tidak bisa dibuka (mis. izin SAF hilang)
+                    // harus dibuang di sini. Kalau URI-nya sampai ke ExoPlayer,
+                    // ContentResolver melempar SecurityException di thread loader
+                    // — bukan PlaybackException — dan app force close saat loading.
+                    isReadable(doc.uri)
             }
                 .sortedBy { it.name!!.lowercase() }
                 .map { doc ->
@@ -64,6 +69,21 @@ class VideoRepository(private val context: Context) {
                 }
         } catch (_: Exception) {
             emptyList()
+        }
+    }
+
+    /**
+     * Cek apakah [uri] benar-benar bisa dibuka untuk dibaca.
+     * Membuka lalu langsung menutup stream: murah, dan memicu
+     * SecurityException di thread ini (yang bisa ditangkap) kalau
+     * izin baca tidak ada — bukan di thread loader ExoPlayer.
+     */
+    private fun isReadable(uri: Uri): Boolean {
+        return try {
+            context.contentResolver.openInputStream(uri)?.close()
+            true
+        } catch (_: Exception) {
+            false
         }
     }
 
