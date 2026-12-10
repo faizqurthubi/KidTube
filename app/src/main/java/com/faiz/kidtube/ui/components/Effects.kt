@@ -26,10 +26,10 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Rect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
@@ -51,7 +51,7 @@ import kotlin.math.roundToInt
 // ---------------------------------------------------------------------------
 
 /** Segitiga tombol play — mengikuti path Icons.Filled.PlayArrow (M8 5v14l11-7z). */
-private val PlayTriangleShape = Shape { size, _ ->
+private val PlayTriangleShape = Shape { size, _, _ ->
     Outline.Generic(
         Path().apply {
             moveTo(size.width * 8f / 24f, size.height * 5f / 24f)
@@ -63,7 +63,7 @@ private val PlayTriangleShape = Shape { size, _ ->
 }
 
 /** Dua batang tombol pause — mengikuti path Icons.Filled.Pause. */
-private val PauseBarsShape = Shape { size, _ ->
+private val PauseBarsShape = Shape { size, _, _ ->
     Outline.Generic(
         Path().apply {
             addRect(
