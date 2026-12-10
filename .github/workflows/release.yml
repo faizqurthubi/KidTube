@@ -62,10 +62,10 @@ jobs:
           EOF
           echo "keystore dipulihkan."
 
+      # Repo ini tidak punya gradlew (tidak ada wrapper script) — pakai
+      # Gradle 8.7 dari setup-gradle, sama seperti workflow build.
       - name: Build release APK (signed)
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleRelease --stacktrace --no-daemon --console=plain
+        run: gradle assembleRelease --stacktrace --no-daemon --console=plain
 
       - name: Verifikasi APK
         run: |
