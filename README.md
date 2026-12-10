@@ -21,6 +21,7 @@ KidTube/
 ├── gradle.properties
 ├── gradle/wrapper/gradle-wrapper.properties   # Gradle 8.7
 ├── README.md
+├── .github/workflows/           # DITAMBAH TERPISAH — lihat catatan di bawah
 └── app/
     ├── build.gradle.kts             # Compose BOM, Media3, DataStore
     ├── proguard-rules.pro
@@ -178,7 +179,30 @@ Opsional, kalau mau lebih cantik nanti (bukan blocker):
 - [x] Tombol bouncy spring + haptic, sentuh ≥64dp, confetti, scale+fade antar video
 - [x] 1 ExoPlayer (+ prefetch next), pause di background, skip file korup
 
-## 6. Catatan verifikasi (jujur)
+## 6. Catatan soal workflow GitHub Actions (penting)
+
+Push kode ke `faizqurthubi/KidTube` sudah berhasil (10 Des 2026, commit
+`642fda1`). Tapi file `.github/workflows/*.yml` **belum ada di repo**,
+karena GitHub menolak PAT untuk membuat file workflow
+(`refusing to allow a Personal Access Token to create or update workflow
+... without 'workflow' scope`, dan via API: `403 Resource not accessible
+by personal access token`). Ini aturan GitHub, bukan salah kode.
+
+Supaya release APK otomatis jalan, tambahkan 2 file ini lewat web GitHub
+(pakai akun Bapak, 2 menit, dari HP juga bisa):
+1. Buka https://github.com/faizqurthubi/KidTube/new/main
+2. Di kolom nama file ketik `.github/workflows/build.yml`,
+   paste isi file `build.yml` (ada di zip project, folder `.github/workflows/`),
+   lalu Commit.
+3. Ulangi untuk `.github/workflows/release.yml`.
+4. Kabari Ezra — Ezra lalu push tag `v1.0`, Actions build APK debug,
+   dan Release v1.0 terbit otomatis dengan APK-nya.
+
+Alternatif: buatkan classic PAT baru dengan scope `workflow`
+(ditambah `repo`), taruh di Drive seperti biasa — Ezra yang push
+kedua file workflow + tag-nya.
+
+## 7. Catatan verifikasi (jujur)
 
 - Struktur, keseimbangan kurung semua file Kotlin, dan validitas semua
   file XML sudah dicek di mesin ini.
