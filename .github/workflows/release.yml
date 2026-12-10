@@ -1,8 +1,9 @@
 name: Release APK
 
-# Jalan saat tag v* di-push, mis. v1.0 — atau manual via Actions tab.
-# APK yang dirilis adalah DEBUG APK (tanpa signing, cukup untuk sideload).
-# Kalau nanti mau release APK signed, tambahkan keystore secret seperti di .rdio.
+# Jalan saat tag v* di-push, mis. v1.2 — atau manual via Actions tab.
+# APK yang dirilis adalah RELEASE APK yang ditandatangani kunci tetap
+# (keystore dari repo secrets), jadi update berikutnya bisa diinstal
+# menimpa versi lama tanpa uninstall dulu.
 on:
   push:
     tags:
@@ -37,11 +38,46 @@ jobs:
         with:
           gradle-version: "8.7"
 
-      - name: Build debug APK
-        run: gradle assembleDebug --stacktrace
+      - name: Pulihkan keystore dari secret
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.KEYSTORE_STORE_PASSWORD }}
+          KEY_PASS: ${{ secrets.KEYSTORE_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEYSTORE_KEY_ALIAS }}
+        run: |
+          set -e
+          for s in KEYSTORE_BASE64 STORE_PASS KEY_PASS; do
+            if [ -z "${!s:-}" ]; then
+              echo "::error::Repository secret $s belum diisi."
+              exit 1
+            fi
+          done
+          mkdir -p keystore
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > keystore/kidtube-release.p12
+          cat > keystore.properties <<EOF
+          storeFile=keystore/kidtube-release.p12
+          storePassword=$STORE_PASS
+          keyAlias=${KEY_ALIAS:-kidtube}
+          keyPassword=$KEY_PASS
+          EOF
+          echo "keystore dipulihkan."
+
+      - name: Build release APK (signed)
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --stacktrace --no-daemon --console=plain
+
+      - name: Verifikasi APK
+        run: |
+          set -e
+          APK=app/build/outputs/apk/release/app-release.apk
+          test -f "$APK"
+          ls -l "$APK"
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BUILD_TOOLS/apksigner" verify --print-certs "$APK" | head -5
 
       - name: Create GitHub Release with APK
         uses: softprops/action-gh-release@v2
         with:
-          files: app/build/outputs/apk/debug/app-debug.apk
+          files: app/build/outputs/apk/release/app-release.apk
           generate_release_notes: true
