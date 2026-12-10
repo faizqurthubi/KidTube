@@ -15,8 +15,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -44,6 +48,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import com.faiz.kidtube.data.CrashLog
 import com.faiz.kidtube.data.PlaylistManager
 import com.faiz.kidtube.player.PlayerHolder
 import com.faiz.kidtube.ui.components.ScrubBar
@@ -63,6 +68,31 @@ fun PlayerScreen(viewModel: KidTubeViewModel) {
         contract = ActivityResultContracts.OpenDocumentTree()
     ) { uri ->
         if (uri != null) viewModel.onSafFolderChosen(uri)
+    }
+
+    // Laporan crash terakhir (kalau ada): tampilkan supaya penyebab
+    // force close bisa di-screenshot dan dikirim ke developer.
+    val context = LocalContext.current
+    var crashReport by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) { crashReport = CrashLog.readLast(context) }
+    if (crashReport != null) {
+        AlertDialog(
+            onDismissRequest = { crashReport = null },
+            confirmButton = {
+                TextButton(onClick = { CrashLog.clear(context); crashReport = null }) {
+                    Text("Hapus laporan")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { crashReport = null }) { Text("Tutup") }
+            },
+            title = { Text("Laporan crash terakhir") },
+            text = {
+                Box(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(text = crashReport ?: "", fontSize = 12.sp)
+                }
+            }
+        )
     }
 
     if (isLoading) {

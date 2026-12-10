@@ -48,11 +48,17 @@ class KidTubeViewModel(application: Application) : AndroidViewModel(application)
 
     init {
         viewModelScope.launch {
-            _safUri.value = store.safTreeUri.first()
-            _likedIds.value = store.likedIds.first()
-            _bookmarkedIds.value = store.bookmarkedIds.first()
-            _reactions.value = store.reactions.first()
-            scan()
+            try {
+                _safUri.value = store.safTreeUri.first()
+                _likedIds.value = store.likedIds.first()
+                _bookmarkedIds.value = store.bookmarkedIds.first()
+                _reactions.value = store.reactions.first()
+                scan()
+            } catch (_: Throwable) {
+                // DataStore / scan gagal saat loading: jangan force close,
+                // tampilkan saja layar kosong.
+                _isLoading.value = false
+            }
         }
         // Ikuti perubahan like/bookmark/reaksi selamanya (dipakai UI).
         viewModelScope.launch { store.likedIds.collect { _likedIds.value = it } }
@@ -64,9 +70,13 @@ class KidTubeViewModel(application: Application) : AndroidViewModel(application)
     fun scan() {
         viewModelScope.launch {
             _isLoading.value = true
-            // Scan di IO: query ContentResolver (SAF) di Main bisa ANR
-            // saat loading kalau folder berisi banyak file.
-            val list = withContext(Dispatchers.IO) { repository.scanAll(_safUri.value) }
+            val list = try {
+                // Scan di IO: query ContentResolver (SAF) di Main bisa ANR
+                // saat loading kalau folder berisi banyak file.
+                withContext(Dispatchers.IO) { repository.scanAll(_safUri.value) }
+            } catch (_: Throwable) {
+                emptyList()
+            }
             _videos.value = list
             _playlist.value = if (list.isEmpty()) null else PlaylistManager(list)
             _isLoading.value = false

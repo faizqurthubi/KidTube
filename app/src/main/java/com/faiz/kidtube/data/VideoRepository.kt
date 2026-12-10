@@ -107,11 +107,17 @@ class VideoRepository(private val context: Context) {
     /**
      * Scan gabungan: SAF dulu (kalau ada), lalu folder default.
      * Duplikat (nama file sama) dibuang — SAF menang.
+     * Semua error ditangkap: scan TIDAK BOLEH bikin app force close —
+     * paling buruk hasilnya daftar kosong (empty state).
      */
     fun scanAll(safTreeUri: Uri?): List<VideoItem> {
-        val saf = safTreeUri?.let { scanSafFolder(it) } ?: emptyList()
-        val local = scanDefaultFolder()
-        val seenNames = saf.map { it.fileName.lowercase() }.toSet()
-        return saf + local.filter { it.fileName.lowercase() !in seenNames }
+        return try {
+            val saf = safTreeUri?.let { scanSafFolder(it) } ?: emptyList()
+            val local = scanDefaultFolder()
+            val seenNames = saf.map { it.fileName.lowercase() }.toSet()
+            saf + local.filter { it.fileName.lowercase() !in seenNames }
+        } catch (_: Throwable) {
+            emptyList()
+        }
     }
 }

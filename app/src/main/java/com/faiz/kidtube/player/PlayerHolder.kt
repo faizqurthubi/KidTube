@@ -69,6 +69,16 @@ class PlayerHolder(
      * (menghindari restart video saat recomposition).
      */
     fun play(uri: Uri, nextUri: Uri?) {
+        try {
+            playInternal(uri, nextUri)
+        } catch (_: Throwable) {
+            // Apa pun yang lempar di sini (termasuk dari ExoPlayer):
+            // jangan force close — minta UI skip ke video berikutnya.
+            reportUnplayable()
+        }
+    }
+
+    private fun playInternal(uri: Uri, nextUri: Uri?) {
         if (uri == currentUri && player.playbackState != Player.STATE_IDLE) {
             player.playWhenReady = true
             player.play()
