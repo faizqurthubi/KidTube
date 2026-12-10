@@ -63,8 +63,8 @@ fun EmojiSheet(
             LazyVerticalGrid(
                 columns = GridCells.Fixed(6),
                 contentPadding = PaddingValues(bottom = 28.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(emojis) { emoji ->
                     BouncyButton(

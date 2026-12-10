@@ -152,7 +152,8 @@ fun RightActions(
             BouncyButton(
                 onClick = { followed = !followed },
                 contentDescription = if (followed) "Sudah ikuti" else "Ikuti",
-                modifier = Modifier.size(28.dp)
+                // Area sentuh 48dp (minimum Android) — visualnya tetap 22dp.
+                modifier = Modifier.size(48.dp)
             ) {
                 Box(
                     modifier = Modifier
@@ -179,7 +180,7 @@ fun RightActions(
                     contentDescription = null,
                     tint = likeTint,
                     modifier = Modifier
-                        .size(38.dp)
+                        .size(36.dp)
                         .scale(likeScale.value)
                 )
             }
@@ -238,7 +239,7 @@ fun RightActions(
                     imageVector = Icons.Filled.Share,
                     contentDescription = null,
                     tint = Color.White,
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier.size(36.dp)
                 )
             }
             Text(

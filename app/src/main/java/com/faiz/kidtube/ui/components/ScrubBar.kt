@@ -32,7 +32,9 @@ import kotlin.math.roundToInt
 
 /**
  * Progress bar tipis di paling bawah, BISA di-scrub.
- * Area sentuh 28dp (mudah diraih jari anak), garis visual hanya 5dp.
+ * Area sentuh 48dp (minimum Android, aturan ui-ux-pro-max), garis visual
+ * hanya 5dp. Tap tetap tembus ke pager di bawahnya (hanya drag horizontal
+ * yang ditangkap), jadi play/pause dan swipe tidak terganggu.
  * Drag horizontal -> [onSeek] dengan fraction 0..1.
  *
  * Progress di-poll SENDIRI dari [player] (200ms) — dulu progress di-poll
@@ -72,7 +74,7 @@ fun ScrubBar(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(28.dp)
+            .height(48.dp)
             .onSizeChanged { widthPx = it.width.toFloat().coerceAtLeast(1f) }
             .pointerInput(Unit) {
                 detectHorizontalDragGestures(

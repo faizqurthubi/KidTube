@@ -48,23 +48,26 @@ import kotlin.math.roundToInt
 // di kontur ikon, bukan kotak.
 // ---------------------------------------------------------------------------
 
-/** Segitiga tombol play — mengikuti path Icons.Filled.PlayArrow (M8 5v14l11-7z). */
-private val PlayTriangleShape = GenericShape { path, size, _ ->
-    path.moveTo(size.width * 8f / 24f, size.height * 5f / 24f)
-    path.lineTo(size.width * 8f / 24f, size.height * 19f / 24f)
-    path.lineTo(size.width * 19f / 24f, size.height * 12f / 24f)
-    path.close()
+/** Segitiga tombol play — mengikuti path Icons.Filled.PlayArrow (M8 5v14l11-7z).
+ * GenericShape itu CLASS yang builder-nya lambda dengan RECEIVER Path:
+ * GenericShape { size, layoutDirection -> ... } — panggil moveTo/lineTo
+ * langsung (this == Path), JANGAN tulis path.moveTo dan JANGAN bangun
+ * Outline sendiri. (Terverifikasi dari source foundation 1.7.2.) */
+private val PlayTriangleShape = GenericShape { size, _ ->
+    moveTo(size.width * 8f / 24f, size.height * 5f / 24f)
+    lineTo(size.width * 8f / 24f, size.height * 19f / 24f)
+    lineTo(size.width * 19f / 24f, size.height * 12f / 24f)
 }
 
 /** Dua batang tombol pause — mengikuti path Icons.Filled.Pause. */
-private val PauseBarsShape = GenericShape { path, size, _ ->
-    path.addRect(
+private val PauseBarsShape = GenericShape { size, _ ->
+    addRect(
         Rect(
             size.width * 6f / 24f, size.height * 5f / 24f,
             size.width * 10f / 24f, size.height * 19f / 24f
         )
     )
-    path.addRect(
+    addRect(
         Rect(
             size.width * 14f / 24f, size.height * 5f / 24f,
             size.width * 18f / 24f, size.height * 19f / 24f

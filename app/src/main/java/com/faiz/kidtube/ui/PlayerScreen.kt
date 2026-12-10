@@ -131,7 +131,19 @@ fun PlayerScreen(viewModel: KidTubeViewModel) {
                 .background(Color.Black),
             contentAlignment = Alignment.Center
         ) {
-            CircularProgressIndicator(color = KidPink)
+            // Spinner saja tanpa penjelasan itu loading yang buruk
+            // (aturan ui-ux-pro-max): beri tahu anak/orang tua apa
+            // yang sedang terjadi.
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                CircularProgressIndicator(color = KidPink)
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    text = "Lagi nyiapin videonya...",
+                    color = Color.White,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
         return
     }
