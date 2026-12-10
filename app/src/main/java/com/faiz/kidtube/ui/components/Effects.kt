@@ -5,13 +5,10 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Pause
@@ -26,11 +23,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Rect
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
@@ -44,12 +45,46 @@ import kotlin.math.roundToInt
 import kotlin.random.Random
 
 // ---------------------------------------------------------------------------
-// Play / Pause pop — ikon di tengah dalam lingkaran gelap (ala TikTok).
-// DULU: Icon polos + graphicsLayer shadowElevation -> bayangan kotak
-// persegi panjang di sekeliling segitiga ("kotoran hasil crop", terlihat
-// jelas di atas video terang). Sekarang: scrim lingkaran + ikon putih,
-// tanpa shadowElevation sama sekali.
+// Play / Pause pop — ikon di tengah dengan bayangan yang MENGIKUTI BENTUK
+// ikonnya (ala TikTok). DULU: shadowElevation di graphicsLayer -> bayangan
+// KOTAK persegi di sekeliling segitiga; lalu sempat diganti scrim lingkaran.
+// Sekarang: Modifier.shadow dengan Shape yang sama persis dengan path
+// vector-nya (segitiga play / dua batang pause), jadi bayangan menempel
+// di kontur ikon, bukan kotak.
 // ---------------------------------------------------------------------------
+
+/** Segitiga tombol play — mengikuti path Icons.Filled.PlayArrow (M8 5v14l11-7z). */
+private val PlayTriangleShape = Shape { size, _ ->
+    Outline.Generic(
+        Path().apply {
+            moveTo(size.width * 8f / 24f, size.height * 5f / 24f)
+            lineTo(size.width * 8f / 24f, size.height * 19f / 24f)
+            lineTo(size.width * 19f / 24f, size.height * 12f / 24f)
+            close()
+        }
+    )
+}
+
+/** Dua batang tombol pause — mengikuti path Icons.Filled.Pause. */
+private val PauseBarsShape = Shape { size, _ ->
+    Outline.Generic(
+        Path().apply {
+            addRect(
+                Rect(
+                    size.width * 6f / 24f, size.height * 5f / 24f,
+                    size.width * 10f / 24f, size.height * 19f / 24f
+                )
+            )
+            addRect(
+                Rect(
+                    size.width * 14f / 24f, size.height * 5f / 24f,
+                    size.width * 18f / 24f, size.height * 19f / 24f
+                )
+            )
+        }
+    )
+}
+
 @Composable
 fun PlayPausePop(
     isPlaying: Boolean,
@@ -81,23 +116,22 @@ fun PlayPausePop(
 
     Box(
         modifier = modifier
-            .size(96.dp)
+            .size(120.dp)
             .scale(scale.value)
             .alpha(alpha.value),
         contentAlignment = Alignment.Center
     ) {
-        // Lingkaran gelap di belakang ikon — bukan bayangan kotak.
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(CircleShape)
-                .background(Color.Black.copy(alpha = 0.45f))
-        )
         Icon(
             imageVector = if (isPlaying) Icons.Filled.PlayArrow else Icons.Filled.Pause,
             contentDescription = if (isPlaying) "Play" else "Pause",
             tint = Color.White,
-            modifier = Modifier.size(56.dp)
+            modifier = Modifier
+                .size(84.dp)
+                .shadow(
+                    elevation = 12.dp,
+                    shape = if (isPlaying) PlayTriangleShape else PauseBarsShape,
+                    clip = false
+                )
         )
     }
 }
