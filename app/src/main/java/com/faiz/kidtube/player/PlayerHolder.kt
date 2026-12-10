@@ -1,0 +1,89 @@
+package com.faiz.kidtube.player
+
+import android.content.Context
+import android.net.Uri
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+
+/**
+ * Satu ExoPlayer yang dipakai ulang untuk semua halaman.
+ *
+ * Kenapa 1 player, bukan 1 player per halaman?
+ *  - Spesifikasi: maksimal 2–3 instance (halaman aktif + prefetch).
+ *    Satu player yang di-reuse = 1 instance, jauh di bawah batas,
+ *    tanpa jank saat pindah halaman dan tanpa bocor memori.
+ *  - Prefetch halaman berikutnya dilakukan ExoPlayer sendiri lewat
+ *    playlist 2 item: [current, next] — next sudah di-buffer sebelum
+ *    halaman aktif pindah, tapi player tetap 1.
+ *  - Looping: REPEAT_MODE_ONE, jadi video berputar sampai anak swipe.
+ *
+ * File korup: onPlayerError -> [onUnplayable] dipanggil, UI skip
+ * ke video berikutnya (tidak stuck di layar hitam).
+ */
+class PlayerHolder(
+    context: Context,
+    private val onUnplayable: () -> Unit,
+) {
+    val player: ExoPlayer = ExoPlayer.Builder(context).build().apply {
+        repeatMode = Player.REPEAT_MODE_ONE
+        playWhenReady = true
+        addListener(object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) {
+                // Jangan crash / stuck — beri tahu UI untuk skip.
+                onUnplayable()
+            }
+        })
+    }
+
+    private var currentUri: Uri? = null
+
+    /**
+     * Siapkan [uri] sebagai item aktif + [nextUri] sebagai prefetch.
+     * Kalau uri sama dengan yang sedang diputar, jangan set ulang
+     * (menghindari restart video saat recomposition).
+     */
+    fun play(uri: Uri, nextUri: Uri?) {
+        if (uri == currentUri && player.playbackState != Player.STATE_IDLE) {
+            player.playWhenReady = true
+            player.play()
+            return
+        }
+        currentUri = uri
+        val items = buildList {
+            add(MediaItem.fromUri(uri))
+            if (nextUri != null && nextUri != uri) add(MediaItem.fromUri(nextUri))
+        }
+        player.setMediaItems(items, /* resetPosition = */ true)
+        player.prepare()
+        player.playWhenReady = true
+        player.play()
+    }
+
+    fun pause() {
+        player.playWhenReady = false
+        player.pause()
+    }
+
+    fun resume() {
+        player.playWhenReady = true
+        player.play()
+    }
+
+    fun seekToFraction(fraction: Float) {
+        val duration = player.duration
+        if (duration > 0) {
+            player.seekTo((duration * fraction.coerceIn(0f, 1f)).toLong())
+        }
+    }
+
+    fun release() {
+        try {
+            player.release()
+        } catch (_: Exception) {
+            // Release idempotent — abaikan.
+        }
+        currentUri = null
+    }
+}

@@ -1,0 +1,97 @@
+package com.faiz.kidtube.data
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Environment
+import androidx.documentfile.provider.DocumentFile
+import java.io.File
+
+/**
+ * Scan video lokal. Dua sumber, prioritas:
+ *  1. Folder SAF yang dipilih orang tua (persistable URI, tersimpan di DataStore)
+ *  2. Folder khusus app: getExternalFilesDir(Environment.DIRECTORY_MOVIES)
+ *     -> Android/data/com.faiz.kidtube/files/Movies — dibuat otomatis,
+ *     TIDAK butuh permission apa pun.
+ *
+ * Dipanggil setiap app dibuka (scan ulang), jadi video yang baru
+ * dicopy langsung muncul tanpa restart manual.
+ */
+class VideoRepository(private val context: Context) {
+
+    companion object {
+        val VIDEO_EXTENSIONS = setOf("mp4", "mkv", "webm", "3gp")
+    }
+
+    /** Folder default — dibuat otomatis kalau belum ada. */
+    fun defaultMoviesDir(): File {
+        val dir = context.getExternalFilesDir(Environment.DIRECTORY_MOVIES)
+            ?: File(context.filesDir, "Movies")
+        if (!dir.exists()) dir.mkdirs()
+        return dir
+    }
+
+    /** Scan folder default (File API). */
+    fun scanDefaultFolder(): List<VideoItem> {
+        val dir = defaultMoviesDir()
+        val files = dir.listFiles() ?: return emptyList()
+        return files
+            .filter { it.isFile && isVideoFile(it.name) }
+            .sortedBy { it.name.lowercase() }
+            .map { VideoItem.fromFileName(it.name, Uri.fromFile(it)) }
+    }
+
+    /** Scan folder SAF (DocumentFile API). */
+    fun scanSafFolder(treeUri: Uri): List<VideoItem> {
+        return try {
+            // Pastikan permission persistable masih ada; kalau tidak, kembalikan kosong
+            // supaya UI jatuh ke folder default / empty state, bukan crash.
+            val persisted = context.contentResolver.persistedUriPermissions
+                .any { it.uri == treeUri && it.isReadPermission }
+            if (!persisted) {
+                // Coba tetap baca — di beberapa device permission sudah dipegang
+                // walau tidak tercatat; DocumentFile akan gagal halus kalau tidak bisa.
+            }
+            val root = DocumentFile.fromTreeUri(context, treeUri) ?: return emptyList()
+            if (!root.exists() || !root.isDirectory) return emptyList()
+            val docs = root.listFiles()
+            docs.filter { doc ->
+                doc.isFile && doc.name != null && isVideoFile(doc.name!!)
+            }
+                .sortedBy { it.name!!.lowercase() }
+                .map { doc ->
+                    VideoItem.fromFileName(doc.name!!, doc.uri)
+                }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    /** Simpan permission SAF supaya tetap berlaku setelah restart. */
+    fun takePersistablePermission(treeUri: Uri) {
+        try {
+            context.contentResolver.takePersistableUriPermission(
+                treeUri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+        } catch (_: Exception) {
+            // Permission sudah diambil / URI tidak mendukung persist — abaikan.
+        }
+    }
+
+    fun isVideoFile(name: String): Boolean {
+        val ext = name.substringAfterLast(".", "").lowercase()
+        return ext in VIDEO_EXTENSIONS
+    }
+
+    /**
+     * Scan gabungan: SAF dulu (kalau ada), lalu folder default.
+     * Duplikat (nama file sama) dibuang — SAF menang.
+     */
+    fun scanAll(safTreeUri: Uri?): List<VideoItem> {
+        val saf = safTreeUri?.let { scanSafFolder(it) } ?: emptyList()
+        val local = scanDefaultFolder()
+        val seenNames = saf.map { it.fileName.lowercase() }.toSet()
+        return saf + local.filter { it.fileName.lowercase() !in seenNames }
+    }
+}
