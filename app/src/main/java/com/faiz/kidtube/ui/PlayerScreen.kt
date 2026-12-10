@@ -33,7 +33,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,7 +42,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -66,7 +64,6 @@ import com.faiz.kidtube.ui.components.ScrubBar
 import com.faiz.kidtube.ui.theme.KidPink
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.absoluteValue
 
 @Composable
 fun PlayerScreen(viewModel: KidTubeViewModel) {
@@ -179,7 +176,6 @@ private fun PlayerContent(
     var isPlaying by remember { mutableStateOf(true) }
     var userPaused by remember { mutableStateOf(false) }
     var popTrigger by remember { mutableLongStateOf(0L) }
-    var progress by remember { mutableFloatStateOf(0f) }
     var showEmojiSheet by remember { mutableStateOf(false) }
     var toastMessage by remember { mutableStateOf<String?>(null) }
     var skipRequest by remember { mutableLongStateOf(0L) }
@@ -199,7 +195,6 @@ private fun PlayerContent(
         holder.play(video.uri, nextVideo?.uri)
         isPlaying = true
         userPaused = false
-        progress = 0f
     }
 
     // File korup / tidak bisa diputar -> skip ke berikutnya.
@@ -243,22 +238,18 @@ private fun PlayerContent(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // Poll posisi player -> progress bar (200ms, cukup halus tanpa boros CPU).
-    LaunchedEffect(currentVideo?.id, isPlaying) {
+    // Sinkronkan isPlaying dengan state player yang sebenarnya.
+    // DULU polling ini juga mengisi `progress` 5x/detik di level layar,
+    // sehingga SELURUH layar (termasuk pager) ikut recompose tiap 200ms
+    // dan scroll terasa tersendat. Sekarang progress diurus sendiri oleh
+    // ScrubBar; di sini hanya sinkron isPlaying, dan hanya saat berubah.
+    LaunchedEffect(holder) {
         while (true) {
-            val duration = holder.player.duration
-            val position = holder.player.currentPosition
-            progress = if (duration > 0) {
-                (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
-            } else {
-                0f
-            }
-            // Sinkronkan isPlaying dengan state player yang sebenarnya.
             val actuallyPlaying = holder.player.isPlaying
             if (actuallyPlaying != isPlaying && holder.player.playbackState == Player.STATE_READY) {
                 isPlaying = actuallyPlaying
             }
-            delay(200)
+            delay(300)
         }
     }
 
@@ -293,31 +284,24 @@ private fun PlayerContent(
         )
 
         // --- Pager vertikal TikTok-style (overlay transparan) ---
+        // beyondViewportPageCount = 1: halaman tetangga ikut di-compose lebih
+        // awal supaya transisi tidak tersendat saat halaman baru dibuat.
+        // DULU tiap halaman diberi scale 0.93-1.0 + fade saat scroll — karena
+        // videonya SATU surface statis di belakang pager, overlay mengecil
+        // sementara videonya diam: scroll terasa seperti transisi PowerPoint,
+        // bukan geser TikTok. Sekarang geser polos, tanpa scale/fade.
         VerticalPager(
             state = pagerState,
+            beyondViewportPageCount = 1,
             modifier = Modifier.fillMaxSize()
         ) { page ->
             val video = playlist.videoForGlobalIndex(page)
             if (video == null) {
                 Box(modifier = Modifier.fillMaxSize().background(Color.Black))
             } else {
-                val pageOffset =
-                    (pagerState.currentPage - page) + pagerState.currentPageOffsetFraction
-                val absOffset = pageOffset.absoluteValue
-                // Transisi playful: sedikit scale + fade antar video.
-                val scale = (1f - 0.07f * absOffset).coerceIn(0.9f, 1f)
-                val alpha = (1f - 0.28f * absOffset).coerceIn(0.6f, 1f)
                 val isActivePage = page == currentPage
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            scaleX = scale
-                            scaleY = scale
-                            this.alpha = alpha
-                        }
-                ) {
+                Box(modifier = Modifier.fillMaxSize()) {
                     VideoPage(
                         video = video,
                         isActive = isActivePage,
@@ -363,8 +347,11 @@ private fun PlayerContent(
         }
 
         // --- Progress bar scrub di paling bawah ---
+        // Progress di-poll sendiri oleh ScrubBar supaya tick 200ms tidak
+        // me-recompose seluruh layar (penyebab scroll tersendat).
         ScrubBar(
-            progress = progress,
+            player = holder.player,
+            videoId = currentVideo?.id,
             onSeek = { fraction -> holder.seekToFraction(fraction) },
             modifier = Modifier
                 .align(Alignment.BottomCenter)

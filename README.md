@@ -5,7 +5,7 @@ satu layar fullscreen, tanpa internet, tanpa iklan, tanpa analytics,
 dan tanpa link keluar. Anak tinggal swipe, videonya berputar — semua
 video berasal dari file yang sudah disiapkan orang tua.
 
-**[Download APK v1.3](https://github.com/faizqurthubi/KidTube/releases/tag/v1.3)**
+**[Download APK v1.4](https://github.com/faizqurthubi/KidTube/releases/tag/v1.4)**
 — APK debug, siap sideload. Lihat [Releases](https://github.com/faizqurthubi/KidTube/releases)
 untuk versi terbaru.
 

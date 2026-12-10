@@ -1,5 +1,6 @@
 package com.faiz.kidtube.ui
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
@@ -34,7 +35,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -69,23 +73,47 @@ fun RightActions(
     onShareClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Pop hati saat like berubah.
+    // Pop hati saat like berubah — SATU spring, tanpa snapTo: snap mendadak
+    // dari 1.0 ke 0.7 itulah yang membuat tombol terasa "patah" / tidak seamless.
+    // Warna ikut dianimasikan (putih -> merah) supaya transisi ikon halus.
     val likeScale = remember { Animatable(1f) }
+    val likeTint by animateColorAsState(
+        targetValue = if (isLiked) KidRed else Color.White,
+        animationSpec = tween(180),
+        label = "like_tint"
+    )
     LaunchedEffect(isLiked) {
         if (isLiked) {
             launch {
-                likeScale.snapTo(0.7f)
                 likeScale.animateTo(
-                    1.25f,
+                    1.3f,
                     animationSpec = spring(
                         dampingRatio = Spring.DampingRatioMediumBouncy,
-                        stiffness = Spring.StiffnessMediumLow
+                        stiffness = Spring.StiffnessMedium
                     )
                 )
-                likeScale.animateTo(1f, animationSpec = tween(120))
+                likeScale.animateTo(
+                    1f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMedium
+                    )
+                )
             }
         }
     }
+
+    // Bayangan teks supaya label tetap terbaca di atas video terang.
+    val railLabelStyle = TextStyle(
+        color = Color.White,
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Bold,
+        shadow = Shadow(
+            color = Color.Black.copy(alpha = 0.6f),
+            offset = Offset(0f, 2f),
+            blurRadius = 6f
+        )
+    )
 
     // Piringan musik: putar manual dengan Animatable supaya bisa pause.
     val discRotation = remember { Animatable(0f) }
@@ -149,17 +177,15 @@ fun RightActions(
                 Icon(
                     imageVector = if (isLiked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                     contentDescription = null,
-                    tint = if (isLiked) KidRed else Color.White,
+                    tint = likeTint,
                     modifier = Modifier
                         .size(38.dp)
                         .scale(likeScale.value)
                 )
             }
             Text(
-                text = if (isLiked) "Suka! ❤️" else "Suka",
-                color = Color.White,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold
+                text = "Suka",
+                style = railLabelStyle
             )
         }
 
@@ -185,9 +211,7 @@ fun RightActions(
             }
             Text(
                 text = reactionEmoji ?: "Reaksi",
-                color = Color.White,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold
+                style = railLabelStyle
             )
         }
 
@@ -203,9 +227,7 @@ fun RightActions(
             }
             Text(
                 text = if (isBookmarked) "Tersimpan" else "Simpan",
-                color = Color.White,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold
+                style = railLabelStyle
             )
         }
 
@@ -221,9 +243,7 @@ fun RightActions(
             }
             Text(
                 text = "Bagikan",
-                color = Color.White,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold
+                style = railLabelStyle
             )
         }
 

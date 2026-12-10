@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -23,24 +24,48 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.media3.common.Player
 import com.faiz.kidtube.ui.theme.KidPink
 import com.faiz.kidtube.ui.theme.KidYellow
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 /**
  * Progress bar tipis di paling bawah, BISA di-scrub.
  * Area sentuh 28dp (mudah diraih jari anak), garis visual hanya 5dp.
  * Drag horizontal -> [onSeek] dengan fraction 0..1.
+ *
+ * Progress di-poll SENDIRI dari [player] (200ms) — dulu progress di-poll
+ * di level layar dan setiap tick me-recompose SELURUH layar termasuk pager,
+ * sehingga scroll terasa tersendat. Sekarang tick hanya me-recompose bar ini.
  */
 @Composable
 fun ScrubBar(
-    progress: Float, // 0..1
+    player: Player,
+    videoId: String?,
     onSeek: (Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var widthPx by remember { mutableFloatStateOf(1f) }
     var dragging by remember { mutableStateOf(false) }
     var dragProgress by remember { mutableFloatStateOf(0f) }
+    var progress by remember { mutableFloatStateOf(0f) }
+
+    // Reset saat ganti video; lalu poll posisi player 5x/detik.
+    LaunchedEffect(videoId) { progress = 0f }
+    LaunchedEffect(player) {
+        while (true) {
+            val duration = player.duration
+            val position = player.currentPosition
+            progress = if (duration > 0) {
+                (position.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+            } else {
+                0f
+            }
+            delay(200)
+        }
+    }
+
     val shown = if (dragging) dragProgress else progress.coerceIn(0f, 1f)
     val density = LocalDensity.current
 

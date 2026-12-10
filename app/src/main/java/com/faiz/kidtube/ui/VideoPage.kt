@@ -22,7 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -145,6 +147,12 @@ fun VideoPage(
             )
 
             // --- Nama + caption bawah ---
+            // Bayangan teks supaya tetap terbaca walau video di belakangnya terang.
+            val captionShadow = Shadow(
+                color = Color.Black.copy(alpha = 0.6f),
+                offset = Offset(0f, 2f),
+                blurRadius = 6f
+            )
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
@@ -157,7 +165,8 @@ fun VideoPage(
                     fontSize = 20.sp,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    style = TextStyle(shadow = captionShadow)
                 )
                 Text(
                     text = video.caption,
@@ -166,7 +175,8 @@ fun VideoPage(
                     fontWeight = FontWeight.Medium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 4.dp)
+                    modifier = Modifier.padding(top = 4.dp),
+                    style = TextStyle(shadow = captionShadow)
                 )
                 if (reactionEmoji != null) {
                     Text(
@@ -174,7 +184,8 @@ fun VideoPage(
                         color = Color.White,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(top = 6.dp)
+                        modifier = Modifier.padding(top = 6.dp),
+                        style = TextStyle(shadow = captionShadow)
                     )
                 }
             }

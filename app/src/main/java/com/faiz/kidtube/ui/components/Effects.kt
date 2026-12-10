@@ -5,9 +5,14 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Pause
@@ -31,9 +36,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.material3.Text
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
 import com.faiz.kidtube.ui.theme.KidRed
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -41,7 +45,11 @@ import kotlin.math.roundToInt
 import kotlin.random.Random
 
 // ---------------------------------------------------------------------------
-// Play / Pause pop — ikon besar muncul di tengah, scale + fade.
+// Play / Pause pop — ikon di tengah dalam lingkaran gelap (ala TikTok).
+// DULU: Icon polos + graphicsLayer shadowElevation -> bayangan kotak
+// persegi panjang di sekeliling segitiga ("kotoran hasil crop", terlihat
+// jelas di atas video terang). Sekarang: scrim lingkaran + ikon putih,
+// tanpa shadowElevation sama sekali.
 // ---------------------------------------------------------------------------
 @Composable
 fun PlayPausePop(
@@ -51,40 +59,46 @@ fun PlayPausePop(
 ) {
     // trigger == 0 artinya belum pernah di-tap: jangan tampilkan apa-apa.
     if (trigger == 0L) return
-    val scale = remember { Animatable(0.6f) }
+    val scale = remember { Animatable(0.7f) }
     val alpha = remember { Animatable(0f) }
 
     LaunchedEffect(trigger) {
-        scale.snapTo(0.6f)
+        scale.snapTo(0.7f)
         alpha.snapTo(0f)
         launch {
             scale.animateTo(
-                1.15f,
+                1.05f,
                 animationSpec = spring(
                     dampingRatio = Spring.DampingRatioMediumBouncy,
-                    stiffness = Spring.StiffnessLow
+                    stiffness = Spring.StiffnessMediumLow
                 )
             )
-            scale.animateTo(1f, animationSpec = tween(120))
+            scale.animateTo(1f, animationSpec = tween(100))
         }
-        launch { alpha.animateTo(0.95f, animationSpec = tween(120)) }
-        delay(420)
-        launch { alpha.animateTo(0f, animationSpec = tween(220)) }
+        launch { alpha.animateTo(1f, animationSpec = tween(100)) }
+        delay(380)
+        launch { alpha.animateTo(0f, animationSpec = tween(200)) }
     }
 
     Box(
-        modifier = modifier,
+        modifier = modifier
+            .size(96.dp)
+            .scale(scale.value)
+            .alpha(alpha.value),
         contentAlignment = Alignment.Center
     ) {
+        // Lingkaran gelap di belakang ikon — bukan bayangan kotak.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(CircleShape)
+                .background(Color.Black.copy(alpha = 0.45f))
+        )
         Icon(
             imageVector = if (isPlaying) Icons.Filled.PlayArrow else Icons.Filled.Pause,
             contentDescription = if (isPlaying) "Play" else "Pause",
             tint = Color.White,
-            modifier = Modifier
-                .size(110.dp)
-                .scale(scale.value)
-                .alpha(alpha.value)
-                .graphicsLayer { shadowElevation = 12f }
+            modifier = Modifier.size(56.dp)
         )
     }
 }
