@@ -1,9 +1,9 @@
 # KidTube — Video Player Offline Bergaya TikTok untuk Anak
 
-Saya membuat KidTube untuk anak saya: pemutar video offline dengan
-tampilan seperti TikTok, tapi tanpa internet, tanpa iklan, tanpa
-analytics, dan tanpa link keluar. Anak tinggal swipe, videonya
-berputar — semua video berasal dari file yang saya siapkan sendiri.
+KidTube adalah pemutar video offline bergaya TikTok untuk anak kecil:
+satu layar fullscreen, tanpa internet, tanpa iklan, tanpa analytics,
+dan tanpa link keluar. Anak tinggal swipe, videonya berputar — semua
+video berasal dari file yang sudah disiapkan orang tua.
 
 **[Download APK v1.0](https://github.com/faizqurthubi/KidTube/releases/tag/v1.0)**
 — APK debug, siap sideload. Lihat [Releases](https://github.com/faizqurthubi/KidTube/releases)
@@ -11,13 +11,12 @@ untuk versi terbaru.
 
 ---
 
-## Kenapa saya buat ini
+## Kenapa KidTube
 
 Aplikasi video anak yang umum beredar hampir selalu butuh internet,
-penuh iklan, dan mengumpulkan data. Saya mau yang sebaliknya: sebuah
-pemutar yang **hanya memutar video lokal**, tidak menghubungi server
-mana pun, dan tidak bisa membawa anak ke konten lain. Jadi saya
-menulisnya sendiri.
+penuh iklan, dan mengumpulkan data. KidTube dibuat untuk yang
+sebaliknya: sebuah pemutar yang **hanya memutar video lokal**, tidak
+menghubungi server mana pun, dan tidak bisa membawa anak ke konten lain.
 
 - **Tanpa permission apa pun** — tidak ada `INTERNET` di manifest,
   tidak ada akses kontak, lokasi, atau mikrofon.
